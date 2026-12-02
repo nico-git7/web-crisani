@@ -25,9 +25,10 @@ type Props = {
   mono?: string;
 };
 
-export function Arcs({ className, only, mono }: Props) {
+/** Las tres piezas dibujadas en un viewBox de 100 x 100; se reutiliza dentro de otros SVG. */
+export function ArcPaths({ only, mono }: Omit<Props, "className">) {
   return (
-    <svg viewBox="0 0 100 100" className={cx("shrink-0", className)} aria-hidden="true" focusable="false">
+    <>
       {PIECES.map((p, i) => (
         <path
           key={p.name}
@@ -38,6 +39,14 @@ export function Arcs({ className, only, mono }: Props) {
           opacity={only === undefined || only === i ? 1 : 0.2}
         />
       ))}
+    </>
+  );
+}
+
+export function Arcs({ className, only, mono }: Props) {
+  return (
+    <svg viewBox="0 0 100 100" className={cx("shrink-0", className)} aria-hidden="true" focusable="false">
+      <ArcPaths only={only} mono={mono} />
     </svg>
   );
 }

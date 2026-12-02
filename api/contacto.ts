@@ -39,6 +39,11 @@ export async function POST(request: Request) {
   const to = process.env.CONTACT_TO_EMAIL;
   const from = process.env.CONTACT_FROM_EMAIL;
   if (!apiKey || !to || !from) {
+    if (process.env.NODE_ENV !== "production") {
+      // En desarrollo, sin Resend configurado, se muestra el mensaje en consola para poder probar.
+      console.info("[contacto] Resend no configurado; mensaje recibido:", { nombre, email, telefono, interes, mensaje });
+      return json({ ok: true });
+    }
     console.error("[contacto] Faltan RESEND_API_KEY, CONTACT_TO_EMAIL o CONTACT_FROM_EMAIL.");
     return json({ ok: false }, 500);
   }

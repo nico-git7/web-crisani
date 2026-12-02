@@ -11,8 +11,8 @@ cp .env.example .env.local   # completá los valores
 npm run dev                  # http://localhost:5173
 ```
 
-En `npm run dev` no existe la función `/api/contacto`: el formulario simula el envío para que puedas probar la interfaz.
-Para probar el envío real en local, usá `npx vercel dev`.
+`npm run dev` también sirve las funciones de `api/` (formulario y chat) y lee las variables privadas de `.env.local`.
+Sin `RESEND_API_KEY` el formulario solo muestra el mensaje en la consola; sin `ANTHROPIC_API_KEY` el chat responde que no puede contestar.
 
 ## Compilar y publicar
 
@@ -36,9 +36,10 @@ función que envía el correo. `vercel.json` redirige todas las rutas a `index.h
 
 ```
 api/contacto.ts        Función serverless: valida el formulario y envía por Resend
+api/chat.ts            Función serverless: chat del robot con la API de Claude
 public/                robots.txt, sitemap.xml, favicon.svg, og-image.png
 src/
-  data/                Contenido: site, services, process, projects, interests
+  data/                Contenido: site, services, process, projects, interests, chatbot
   components/
     ui/                Piezas base: Button, Section, Badge, Arcs, Logo, JsonLd
     layout/            Layout, Header, Nav, Footer, ScrollManager
@@ -49,6 +50,21 @@ src/
   lib/                 cx, seo
   App.tsx, main.tsx    Rutas y arranque
 ```
+
+## Robot con chat (IA)
+
+El robot de la portada responde consultas con la API de Claude. La clave vive solo en el servidor (`api/chat.ts`):
+nunca se envía al navegador.
+
+1. Creá una clave en https://console.anthropic.com y cargala como `ANTHROPIC_API_KEY` (en `.env.local` y en Vercel).
+   **Nunca** con prefijo `VITE_`, porque quedaría pública.
+2. **Cómo se "entrena":** no hay entrenamiento de modelo; el robot lee tus datos cada vez que responde. Editá
+   `src/data/chatbot.ts` (personalidad, reglas y conocimiento extra) y, además, usa automáticamente los servicios,
+   el proceso, los proyectos y las preguntas frecuentes de `src/data/`. Cambiás el texto, volvés a publicar y listo.
+3. **Costos:** se paga por uso. Por defecto usa `claude-opus-5-5`; con `CHAT_MODEL=claude-haiku-5-5` el costo baja
+   muchísimo y suele alcanzar para un asistente de preguntas frecuentes. Configurá un límite de gasto en la consola.
+4. **Abuso:** la función limita el largo del mensaje, el historial y las consultas por IP (20 cada 10 minutos,
+   por instancia). No es infalible; el límite de gasto de la consola es la protección real.
 
 ## Qué hay que reemplazar antes de publicar
 
@@ -68,7 +84,7 @@ src/
 
 Azul noche `#131A39`, lavanda `#DCD7FA`, amarillo `#F7CE53` (llamados a la acción), violeta `#5741D7` (acentos y arcos),
 azul `#3661E0` y celeste `#52B2D1`. Títulos Plus Jakarta Sans ExtraBold con interletrado apretado; textos Medium.
-Los tokens están en `src/index.css`. Contraste AA verificado en todos los pares de texto. Las animaciones respetan
+Los tokens están en `src/index.css`. Contraste AA verificado en todos los pares de texto. Las animaciones (incluido el robot) respetan
 `prefers-reduced-motion`.
 
 ## Nota de SEO

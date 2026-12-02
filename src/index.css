@@ -106,3 +106,154 @@
     }
   }
 }
+
+/* ---- Robot de Crisani ---- */
+.robot {
+  position: relative;
+  max-width: 100%;
+  padding-top: 3.75rem; /* lugar para el globo de saludo */
+}
+.robot__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.35));
+}
+.robot__bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.55rem 1rem;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--color-night-2);
+  border: 1px solid rgb(248 247 252 / 0.2);
+  color: var(--color-paper);
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.robot__shadow {
+  fill: rgb(0 0 0 / 0.35);
+  transform-origin: 150px 368px;
+}
+.robot__antenna {
+  fill: var(--color-sky);
+}
+.robot__eye-happy {
+  fill: none;
+  stroke: #5be3ff;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.robot__mouth {
+  fill: none;
+  stroke: #5be3ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-origin: 150px 142px;
+}
+.robot__arm {
+  transform-origin: 212px 214px;
+}
+/* Saludando sin animación (movimiento reducido): brazo levantado y quieto. */
+.robot__arm--wave {
+  transform: rotate(-140deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .robot__bubble {
+    animation: bubble 500ms 1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes bubble {
+    from {
+      opacity: 0;
+      transform: scale(0.6) translateY(10px);
+    }
+  }
+  .robot__float {
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-16px);
+    }
+  }
+  .robot__shadow {
+    animation: shadow 4s ease-in-out infinite;
+  }
+  @keyframes shadow {
+    50% {
+      transform: scaleX(0.75);
+      opacity: 0.6;
+    }
+  }
+  .robot__antenna {
+    animation: antenna 3s steps(1) infinite;
+  }
+  @keyframes antenna {
+    0% {
+      fill: var(--color-sky);
+    }
+    33% {
+      fill: var(--color-blue);
+    }
+    66% {
+      fill: var(--color-violet);
+    }
+  }
+  .robot__eyes {
+    transform-origin: 150px 113px;
+    animation: blink 5s infinite;
+  }
+  @keyframes blink {
+    0%, 92%, 100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.1);
+    }
+  }
+  .robot__mouth {
+    animation: talk 0.9s ease-in-out infinite;
+  }
+  @keyframes talk {
+    50% {
+      transform: scaleY(1.8);
+    }
+  }
+  .robot__arm {
+    transition: transform 0.4s;
+  }
+  .robot__arm--wave {
+    animation: wave 0.6s ease-in-out infinite alternate;
+  }
+  @keyframes wave {
+    from {
+      transform: rotate(-160deg);
+    }
+    to {
+      transform: rotate(-120deg);
+    }
+  }
+  .robot__flame {
+    transform-origin: 150px 310px;
+    animation: flame 0.15s ease-in-out infinite alternate;
+  }
+  @keyframes flame {
+    to {
+      transform: scaleY(0.75) scaleX(0.9);
+      opacity: 0.8;
+    }
+  }
+}
+
+/* Fichas claras dentro de una sección oscura: el foco vuelve a ser violeta. */
+[data-tone="night"] [data-tone="light"] :focus-visible {
+  outline-color: var(--color-violet);
+}

@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/Button";
 import { Eyebrow, Lead, Section } from "@/components/ui/Section";
 import { whatsappUrl } from "@/data/site";
-import { HeroComposition } from "@/components/screens/HeroComposition";
+import { RobotChat } from "./RobotChat";
 
 export function Hero() {
   return (
     <Section tone="paper" labelledBy="hero-titulo" className="!pb-16 md:!pb-24">
       <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <Eyebrow>Desarrollo de software en Tucumán</Eyebrow>
           <h1 id="hero-titulo" className="text-display">
             Que tu negocio funcione sin planillas, cuadernos ni mensajes perdidos.
@@ -22,8 +22,8 @@ export function Hero() {
           </div>
           <p className="mt-5 text-sm text-ink-muted">Te respondemos nosotros, sin compromiso.</p>
         </div>
-        <div className="lg:col-span-5">
-          <HeroComposition />
+        <div className="min-w-0 lg:col-span-5">
+          <RobotChat />
         </div>
       </div>
     </Section>
