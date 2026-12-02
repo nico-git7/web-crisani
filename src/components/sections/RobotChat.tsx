@@ -38,7 +38,7 @@ export function RobotChat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: history }),
       });
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; detalle?: string };
       const reply =
         res.ok && data.reply
           ? data.reply
@@ -47,7 +47,15 @@ export function RobotChat() {
             : data.error === "ocupado"
               ? "Estoy recibiendo muchas consultas ahora. Probá de nuevo en un minuto o escribinos por WhatsApp."
               : FALLBACK_ERROR;
-      setMessages((m) => [...m, { role: "assistant", content: reply }]);
+      // Solo en `npm run dev`: se muestra la causa del error para poder arreglarlo.
+      const hint = import.meta.env.DEV && !(res.ok && data.reply)
+        ? res.status === 404
+          ? "\n\n[Solo en desarrollo] No existe /api/chat. ¿Estás usando npm run preview o abriste el archivo directo? Usá npm run dev."
+          : data.detalle
+            ? `\n\n[Solo en desarrollo] ${data.detalle}`
+            : ""
+        : "";
+      setMessages((m) => [...m, { role: "assistant", content: reply + hint }]);
     } catch {
       setMessages((m) => [...m, { role: "assistant", content: FALLBACK_ERROR }]);
     } finally {

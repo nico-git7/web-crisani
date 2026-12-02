@@ -66,7 +66,7 @@ nunca se envía al navegador. Alcanza con cargar **una** de estas claves; se usa
 2. Reiniciá `npm run dev`: las variables se leen solo al arrancar.
 3. Opcional: `CHAT_PROVIDER=gemini|groq|anthropic` para elegir uno si cargaste varias, y `CHAT_MODEL` para cambiar el
    modelo (los nombres de los modelos cambian con el tiempo; si uno deja de existir, el log del servidor lo dice).
-   Por defecto: `gemini-2.5-flash`, `llama-3.3-70b-versatile` y `claude-opus-5-5`.
+   Por defecto: `gemini-2.5-flash`, `openai/gpt-oss-120b` (Groq) y `claude-opus-5-5`.
 4. **Cómo se "entrena":** no hay entrenamiento de modelo; el robot lee tus datos cada vez que responde. Editá
    `src/data/chatbot.ts` (personalidad, reglas y conocimiento extra) y, además, usa automáticamente los servicios,
    el proceso, los proyectos y las preguntas frecuentes de `src/data/`. Cambiás el texto, volvés a publicar y listo.
