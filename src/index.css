@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./assets/fonts/PlusJakartaSans-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Paleta de la guía de marca */
+  --color-night: #131a39;
+  --color-night-2: #1e2757;
+  --color-lavender: #dcd7fa;
+  --color-lavender-soft: #eeebfc;
+  --color-paper: #f8f7fc;
+  --color-yellow: #f7ce53;
+  --color-violet: #5741d7;
+  --color-blue: #3661e0;
+  --color-sky: #52b2d1; /* Celeste */
+  --color-ink-muted: #444b6e;
+  --color-ink-muted-dark: #b8bede;
+
+  /* Escala tipográfica fluida: títulos ExtraBold con interletrado apretado */
+  --text-display: clamp(2.375rem, 1.6rem + 3.2vw, 4rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-h2: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --text-h2--line-height: 1.08;
+  --text-h2--letter-spacing: -0.025em;
+  --text-h3: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.015em;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+  --text-lead--line-height: 1.55;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-night);
+    font-family: var(--font-sans);
+    font-weight: 500; /* Textos en Medium, según la guía */
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    font-weight: 800;
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+
+  /* Foco visible: violeta sobre claro, amarillo sobre azul noche */
+  :focus-visible {
+    outline: 3px solid var(--color-violet);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  [data-tone="night"] :focus-visible,
+  [data-tone="night"]:focus-visible {
+    outline-color: var(--color-yellow);
+  }
+}
+
+@layer components {
+  .link {
+    color: var(--color-violet);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms;
+  }
+  .link:hover {
+    text-decoration-color: transparent;
+  }
+  [data-tone="night"] .link {
+    color: var(--color-sky);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
