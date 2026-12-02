@@ -11,7 +11,7 @@ cp .env.example .env.local   # completá los valores
 npm run dev                  # http://localhost:5173
 ```
 
-`npm run dev` también sirve las funciones de `api/` (formulario y chat) y lee las variables privadas de `.env.local`.
+`npm run dev` también sirve las funciones de `api/` (formulario y chat, desde `server/`) y lee las variables privadas de `.env.local`.
 Sin `RESEND_API_KEY` el formulario solo muestra el mensaje en la consola; sin `ANTHROPIC_API_KEY` el chat responde que no puede contestar.
 
 ## Compilar y publicar
@@ -29,14 +29,22 @@ función que envía el correo. `vercel.json` redirige todas las rutas a `index.h
 **Resend:** verificá el dominio de la empresa, generá una API key y completá `RESEND_API_KEY`, `CONTACT_TO_EMAIL` y
 `CONTACT_FROM_EMAIL`. Sin ellas la función responde error y el formulario muestra el botón de WhatsApp.
 
+> **Si editás `server/`:** el código real de las funciones está en `server/*.ts`. `npm run build` lo empaqueta en
+> `api/chat.js` y `api/contacto.js` (archivos únicos y autocontenidos que Vercel ejecuta tal cual). Después de cambiar
+> `server/` corré `npm run build:api` y commiteá también los archivos de `api/`; si no, Vercel sigue usando la versión vieja.
+> Para comprobar que las funciones están vivas, abrí `https://TU-SITIO/api/health` (debe decir `ok`) y
+> `https://TU-SITIO/api/chat` (debe decir `405 Method Not Allowed`: la función existe y solo acepta POST).
+
 > Otro hosting (Netlify, Cloudflare, servidor propio): el sitio estático funciona en cualquiera con redirección SPA
 > a `index.html`, pero `api/contacto.ts` está escrita para Vercel y habría que portarla.
 
 ## Estructura
 
 ```
-api/contacto.ts        Función serverless: valida el formulario y envía por Resend
-api/chat.ts            Función serverless: chat del robot con la API de Claude
+server/contacto.ts     Código de la función del formulario (valida y envía por Resend)
+server/chat.ts         Código de la función del chat del robot (Gemini, Groq o Claude)
+api/*.js               Funciones que ejecuta Vercel, GENERADAS desde server/ (no editar a mano; se commitean)
+api/health.js          Prueba mínima: /api/health tiene que responder "ok"
 public/                robots.txt, sitemap.xml, favicon.svg, og-image.png
 src/
   data/                Contenido: site, services, process, projects, interests, chatbot

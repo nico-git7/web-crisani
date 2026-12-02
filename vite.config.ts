@@ -17,7 +17,7 @@ function devApi(): Plugin {
         const match = req.url?.split("?")[0].match(/^\/api\/([a-z-]+)$/);
         if (!match || req.method !== "POST") return next();
         try {
-          const mod = await server.ssrLoadModule(`/api/${match[1]}.ts`);
+          const mod = await server.ssrLoadModule(`/server/${match[1]}.ts`);
           const chunks: Buffer[] = [];
           for await (const chunk of req) chunks.push(chunk as Buffer);
           const request = new Request(`http://${req.headers.host}${req.url}`, {
@@ -33,7 +33,7 @@ function devApi(): Plugin {
           console.error(error);
           res.statusCode = 500;
           res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify({ error: "dev" }));
+          res.end(JSON.stringify({ error: "dev", detalle: String(error).slice(0, 220) }));
         }
       });
     },

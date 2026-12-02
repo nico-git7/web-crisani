@@ -51,9 +51,7 @@ export function RobotChat() {
       const hint = import.meta.env.DEV && !(res.ok && data.reply)
         ? res.status === 404
           ? "\n\n[Solo en desarrollo] No existe /api/chat. ¿Estás usando npm run preview o abriste el archivo directo? Usá npm run dev."
-          : data.detalle
-            ? `\n\n[Solo en desarrollo] ${data.detalle}`
-            : ""
+          : `\n\n[Solo en desarrollo] ${data.detalle ?? `/api/chat respondió ${res.status}.`} Mirá también la terminal de npm run dev: si dice "Cannot find module", corré npm install y reiniciá.`
         : "";
       setMessages((m) => [...m, { role: "assistant", content: reply + hint }]);
     } catch {
