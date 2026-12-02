@@ -147,6 +147,12 @@ const map = {
   tienda: TiendaScreen,
 } satisfies Record<ScreenId, (p: { className?: string }) => ReactNode>;
 
+/** Pantalla de ejemplo por id, sin rótulo (para usarla como adorno dentro de otra pieza). */
+export function ScreenById({ id, className }: { id: ScreenId; className?: string }) {
+  const Screen = map[id];
+  return <Screen className={className} />;
+}
+
 /** Pantalla de ejemplo con rótulo visible y descripción accesible. */
 export function ScreenFigure({ id, label, className }: { id: ScreenId; label: string; className?: string }) {
   const Screen = map[id];

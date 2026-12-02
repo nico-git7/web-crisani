@@ -1,6 +1,11 @@
 /**
- * Función serverless (Vercel): chat del robot de Crisani con la API de Claude.
- * La clave (ANTHROPIC_API_KEY) vive solo en el servidor; el navegador nunca la ve.
+ * Función serverless (Vercel): chat del robot de Crisani.
+ * Usa el proveedor de IA que tenga clave cargada, en este orden:
+ *   1. Gemini  (GEMINI_API_KEY)    - gratuito con límites
+ *   2. Groq    (GROQ_API_KEY)      - gratuito con límites
+ *   3. Claude  (ANTHROPIC_API_KEY) - de pago
+ * Se puede forzar uno con CHAT_PROVIDER=gemini|groq|anthropic.
+ * Las claves viven solo en el servidor; el navegador nunca las ve.
  * El robot "sabe" lo que está en src/data (ver src/data/chatbot.ts para editar su entrenamiento).
  */
 import Anthropic from "@anthropic-ai/sdk";
@@ -9,7 +14,16 @@ import { faq, services } from "../src/data/services";
 import { steps } from "../src/data/process";
 import { kindLabel, projects, upcoming } from "../src/data/projects";
 
-const MODEL = process.env.CHAT_MODEL || "claude-opus-5-5";
+type Provider = "gemini" | "groq" | "anthropic";
+
+/** Modelos por defecto; se pueden cambiar con CHAT_MODEL (los nombres de los modelos cambian con el tiempo). */
+const DEFAULT_MODEL: Record<Provider, string> = {
+  gemini: "gemini-2.5-flash",
+  groq: "llama-3.3-70b-versatile",
+  anthropic: "claude-opus-5-5",
+};
+
+const MAX_REPLY_TOKENS = 600;
 const MAX_MESSAGES = 12; // historial máximo que se acepta por consulta
 const MAX_CHARS = 600; // largo máximo de cada mensaje del usuario
 
@@ -74,9 +88,107 @@ function limited(ip: string): boolean {
   return recent.length > 20;
 }
 
+class ProviderError extends Error {
+  constructor(
+    readonly kind: "ocupado" | "no_disponible",
+    detail: string,
+  ) {
+    super(detail);
+  }
+}
+
+function pickProvider(): Provider | null {
+  const forced = process.env.CHAT_PROVIDER as Provider | undefined;
+  const keys: Record<Provider, string | undefined> = {
+    gemini: process.env.GEMINI_API_KEY,
+    groq: process.env.GROQ_API_KEY,
+    anthropic: process.env.ANTHROPIC_API_KEY,
+  };
+  if (forced && forced in keys) return keys[forced] ? forced : null;
+  return (["gemini", "groq", "anthropic"] as const).find((p) => keys[p]) ?? null;
+}
+
+/** Traduce una respuesta HTTP fallida del proveedor a un error propio (429 = límite de uso). */
+async function failed(provider: string, res: Response): Promise<never> {
+  const body = (await res.text()).slice(0, 300);
+  console.error(`[chat] ${provider} respondió ${res.status}: ${body}`);
+  throw new ProviderError(res.status === 429 ? "ocupado" : "no_disponible", `${provider} ${res.status}`);
+}
+
+async function askGemini(system: string, messages: Msg[], model: string): Promise<string> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      generationConfig: {
+        maxOutputTokens: MAX_REPLY_TOKENS,
+        temperature: 0.4,
+        // Los modelos 2.5 "piensan" antes de responder y eso gasta cuota: en un chat corto no hace falta.
+        ...(model.includes("2.5-flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+      },
+    }),
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!res.ok) return failed("Gemini", res);
+  const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+}
+
+async function askGroq(system: string, messages: Msg[], model: string): Promise<string> {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+    body: JSON.stringify({
+      model,
+      max_tokens: MAX_REPLY_TOKENS,
+      temperature: 0.4,
+      messages: [{ role: "system", content: system }, ...messages],
+    }),
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!res.ok) return failed("Groq", res);
+  const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  return (data.choices?.[0]?.message?.content ?? "").trim();
+}
+
+async function askClaude(system: string, messages: Msg[], model: string): Promise<string> {
+  const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
+  try {
+    const response = await client.beta.messages.create({
+      model,
+      max_tokens: 2000, // incluye el razonamiento interno del modelo
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low" }, // respuestas rápidas y baratas para un chat
+      cache_control: { type: "ephemeral" },
+      system,
+      messages,
+    });
+    if (response.stop_reason === "refusal") {
+      return "Eso no lo puedo responder yo. Escribinos por WhatsApp y te contestan los socios.";
+    }
+    return response.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n")
+      .trim();
+  } catch (error) {
+    if (error instanceof Anthropic.RateLimitError) throw new ProviderError("ocupado", "Claude 429");
+    if (error instanceof Anthropic.APIError) {
+      console.error(`[chat] Claude respondió ${error.status}: ${error.message}`);
+    } else {
+      console.error("[chat] Error inesperado con Claude:", error);
+    }
+    throw new ProviderError("no_disponible", "Claude");
+  }
+}
+
 export async function POST(request: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error("[chat] Falta ANTHROPIC_API_KEY.");
+  const provider = pickProvider();
+  if (!provider) {
+    console.error("[chat] Falta una clave: GEMINI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY.");
     return json({ error: "no_configurado" }, 503);
   }
 
@@ -92,41 +204,17 @@ export async function POST(request: Request) {
   const messages = parseMessages(body);
   if (!messages) return json({ error: "datos" }, 422);
 
-  const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
+  const model = process.env.CHAT_MODEL || DEFAULT_MODEL[provider];
+  const system = buildSystemPrompt();
 
   try {
-    const response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 2000, // incluye el razonamiento interno del modelo
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low" }, // respuestas rápidas y baratas para un chat
-      cache_control: { type: "ephemeral" },
-      system: buildSystemPrompt(),
-      messages,
-    });
-
-    if (response.stop_reason === "refusal") {
-      return json({
-        reply: "Eso no lo puedo responder yo. Escribinos por WhatsApp y te contestan los socios.",
-      });
-    }
-
-    const reply = response.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("\n")
-      .trim();
-
+    const ask = provider === "gemini" ? askGemini : provider === "groq" ? askGroq : askClaude;
+    const reply = await ask(system, messages, model);
     if (!reply) return json({ error: "vacio" }, 502);
     return json({ reply });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return json({ error: "ocupado" }, 429);
-    if (error instanceof Anthropic.APIError) {
-      console.error(`[chat] Error de la API ${error.status}: ${error.message}`);
-    } else {
-      console.error("[chat] Error inesperado:", error);
-    }
+    if (error instanceof ProviderError) return json({ error: error.kind }, error.kind === "ocupado" ? 429 : 502);
+    console.error("[chat] Error inesperado:", error);
     return json({ error: "no_disponible" }, 502);
   }
 }

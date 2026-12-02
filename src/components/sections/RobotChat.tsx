@@ -44,7 +44,9 @@ export function RobotChat() {
           ? data.reply
           : data.error === "demasiadas_consultas"
             ? "Hiciste muchas consultas seguidas. Probá de nuevo en unos minutos o escribinos por WhatsApp."
-            : FALLBACK_ERROR;
+            : data.error === "ocupado"
+              ? "Estoy recibiendo muchas consultas ahora. Probá de nuevo en un minuto o escribinos por WhatsApp."
+              : FALLBACK_ERROR;
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
     } catch {
       setMessages((m) => [...m, { role: "assistant", content: FALLBACK_ERROR }]);

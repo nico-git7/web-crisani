@@ -53,18 +53,30 @@ src/
 
 ## Robot con chat (IA)
 
-El robot de la portada responde consultas con la API de Claude. La clave vive solo en el servidor (`api/chat.ts`):
-nunca se envía al navegador.
+El robot de la portada responde consultas con un modelo de IA. La clave vive solo en el servidor (`api/chat.ts`):
+nunca se envía al navegador. Alcanza con cargar **una** de estas claves; se usa la primera que exista:
 
-1. Creá una clave en https://console.anthropic.com y cargala como `ANTHROPIC_API_KEY` (en `.env.local` y en Vercel).
-   **Nunca** con prefijo `VITE_`, porque quedaría pública.
-2. **Cómo se "entrena":** no hay entrenamiento de modelo; el robot lee tus datos cada vez que responde. Editá
+| Proveedor | Variable | Costo | Dónde sacar la clave |
+|---|---|---|---|
+| Gemini | `GEMINI_API_KEY` | Gratis con límites | https://aistudio.google.com/apikey |
+| Groq | `GROQ_API_KEY` | Gratis con límites | https://console.groq.com/keys |
+| Claude | `ANTHROPIC_API_KEY` | De pago | https://console.anthropic.com |
+
+1. Cargala en `.env.local` (y en Vercel, *Settings → Environment Variables*). **Nunca** con prefijo `VITE_`.
+2. Reiniciá `npm run dev`: las variables se leen solo al arrancar.
+3. Opcional: `CHAT_PROVIDER=gemini|groq|anthropic` para elegir uno si cargaste varias, y `CHAT_MODEL` para cambiar el
+   modelo (los nombres de los modelos cambian con el tiempo; si uno deja de existir, el log del servidor lo dice).
+   Por defecto: `gemini-2.5-flash`, `llama-3.3-70b-versatile` y `claude-opus-5-5`.
+4. **Cómo se "entrena":** no hay entrenamiento de modelo; el robot lee tus datos cada vez que responde. Editá
    `src/data/chatbot.ts` (personalidad, reglas y conocimiento extra) y, además, usa automáticamente los servicios,
    el proceso, los proyectos y las preguntas frecuentes de `src/data/`. Cambiás el texto, volvés a publicar y listo.
-3. **Costos:** se paga por uso. Por defecto usa `claude-opus-5-5`; con `CHAT_MODEL=claude-haiku-5-5` el costo baja
-   muchísimo y suele alcanzar para un asistente de preguntas frecuentes. Configurá un límite de gasto en la consola.
-4. **Abuso:** la función limita el largo del mensaje, el historial y las consultas por IP (20 cada 10 minutos,
-   por instancia). No es infalible; el límite de gasto de la consola es la protección real.
+5. **Planes gratuitos:** tienen límites de consultas por minuto y por día; al pasarlos, el robot dice que está
+   recibiendo muchas consultas y ofrece WhatsApp. En el plan gratuito de Gemini, Google puede usar las conversaciones
+   para mejorar sus productos: no lo uses si la gente va a escribir datos sensibles. Revisá las condiciones vigentes.
+6. **Abuso:** la función limita el largo del mensaje, el historial y las consultas por IP (20 cada 10 minutos, por
+   instancia). Si usás Claude, configurá además un límite de gasto en la consola.
+7. **Si no responde**, mirá la terminal de `npm run dev`: la función escribe una línea que empieza con `[chat]`
+   explicando la causa (clave faltante, clave inválida, cuota agotada).
 
 ## Qué hay que reemplazar antes de publicar
 
